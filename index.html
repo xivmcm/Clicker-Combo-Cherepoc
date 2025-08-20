@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KotoKombat - Кликер с котокроликами</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #7E57C2;
+            --secondary: #26A69A;
+            --accent: #FF7043;
+            --dark: #37474F;
+            --light: #ECEFF1;
+            --success: #66BB6A;
+            --warning: #FFA726;
+            --gradient-bg: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            --gradient-card: linear-gradient(120deg, #a1c4fd 0%, #c2e9fb 100%);
+            --gradient-button: linear-gradient(to right, #4776E6, #8E54E9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--gradient-bg);
+            color: var(--light);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 15px;
+            border-radius: 15px;
+        }
+
+        .stat i {
+            font-size: 1.2rem;
+        }
+
+        .click-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .koto {
+            width: 200px;
+            height: 200px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%23FF9800"/><circle cx="35" cy="40" r="5" fill="%23333"/><circle cx="65" cy="40" r="5" fill="%23333"/><path d="M40 65 Q50 75 60 65" stroke="%23333" stroke-width="2" fill="none"/><path d="M25 30 L15 15 M75 30 L85 15" stroke="%23333" stroke-width="3" stroke-linecap="round"/></svg>') center/contain no-repeat;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .koto:active {
+            transform: scale(0.95);
+        }
+
+        .click-button {
+            background: var(--gradient-button);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .click-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .click-button:active {
+            transform: translateY(1px);
+        }
+
+        .upgrades, .businesses {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .upgrade, .business {
+            background: var(--gradient-card);
+            color: var(--dark);
+            padding: 15px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .upgrade:hover, .business:hover {
+            transform: translateX(5px);
+        }
+
+        .upgrade-info, .business-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .upgrade-name, .business-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .upgrade-cost, .business-cost {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .upgrade-level, .business-count {
+            background: var(--primary);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .energy-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .energy-fill {
+            height: 100%;
+            background: var(--gradient-button);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .tab.active {
+            background: var(--gradient-card);
+            color: var(--dark);
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .airdrop-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--gradient-card);
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            color: var(--dark);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--dark);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .submit-btn {
+            background: var(--gradient-button);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .profile {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .user-id {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px;
+            border-radius: 10px;
+            word-break: break-all;
+            font-family: monospace;
+        }
+
+        .achievements {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .achievement {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .achievement.unlocked {
+            background: var(--success);
+            color: white;
+        }
+
+        .achievement:hover {
+            transform: scale(1.05);
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: var(--success);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transform: translateX(100%);
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .floating-coin {
+            position: absolute;
+            color: gold;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>KotoKombat <i class="fas fa-paw"></i></h1>
+        <div class="stats">
+            <div class="stat">
+                <i class="fas fa-coins" style="color: gold;"></i>
+                <span id="coins">0</span>
+            </div>
+            <div class="stat">
+                <i class="fas fa-bolt" style="color: #FF7043;"></i>
+                <span id="energy">100</span>/<span id="max-energy">100</span>
+            </div>
+            <div class="stat">
+                <i class="fas fa-cat" style="color: #7E57C2;"></i>
+                <span id="koto-count">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="panel">
+            <h2>Профиль</h2>
+            <div class="profile">
+                <div class="user-id">
+                    <strong>ID:</strong> <span id="user-id">Загрузка...</span>
+                </div>
+                <div class="energy-bar">
+                    <div class="energy-fill" id="energy-bar"></div>
+                </div>
+                <button class="click-button" id="airdrop-btn">Запросить Airdrop</button>
+            </div>
+            
+            <h2>Достижения</h2>
+            <div class="achievements">
+                <div class="achievement" id="ach-1">
+                    <i class="fas fa-medal"></i>
+                    <p>Первый клик</p>
+                </div>
+                <div class="achievement" id="ach-2">
+                    <i class="fas fa-medal"></i>
+                    <p>100 монет</p>
+                </div>
+                <div class="achievement" id="ach-3">
+                    <i class="fas fa-medal"></i>
+                    <p>5 котокроликов</p>
+                </div>
+                <div class="achievement" id="ach-4">
+                    <i class="fas fa-medal"></i>
+                    <p>Первый бизнес</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel click-area">
+            <div class="koto" id="click-target"></div>
+            <button class="click-button" id="click-btn">Кликнуть!</button>
+            <div class="energy-bar">
+                <div class="energy-fill" id="energy-bar-main"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="tab-container">
+                <div class="tab active" data-tab="upgrades">Улучшения</div>
+                <div class="tab" data-tab="businesses">Бизнесы</div>
+            </div>
+
+            <div class="tab-content active" id="upgrades-tab">
+                <div class="upgrade" data-upgrade="click-power">
+                    <div class="upgrade-info">
+                        <div class="upgrade-name">Сила клика</div>
+                        <div class="upgrade-cost"><i class="fas fa-coins"></i> <span>50</span></div>
+                    </div>
+                    <div class="upgrade-level">Ур. 1</div>
+                </div>
+                <div class="upgrade" data-upgrade="energy-max">
+                    <div class="upgrade-info">
+                        <div class="upgrade-name">Макс. энергия</div>
+                        <div class="upgrade-cost"><i class="fas fa-coins"></i> <span>100</span></div>
+                    </div>
+                    <div class="upgrade-level">Ур. 1</div>
+                </div>
+                <div class="upgrade" data-upgrade="energy-regen">
+                    <div class="upgrade-info">
+                        <div class="upgrade-name">Регенерация</div>
+                        <div class="upgrade-cost"><i class="fas fa-coins"></i> <span>200</span></div>
+                    </div>
+                    <div class="upgrade-level">Ур. 1</div>
+                </div>
+                <div class="upgrade" data-upgrade="auto-click">
+                    <div class="upgrade-info">
+                        <div class="upgrade-name">Авто-клик</div>
+                        <div class="upgrade-cost"><i class="fas fa-coins"></i> <span>500</span></div>
+                    </div>
+                    <div class="upgrade-level">Ур. 1</div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="businesses-tab">
+                <div class="business" data-business="coffee">
+                    <div class="business-info">
+                        <div class="business-name">Кофейня</div>
+                        <div class="business-cost"><i class="fas fa-coins"></i> <span>200</span></div>
+                        <div class="business-income">+5 монет/сек</div>
+                    </div>
+                    <div class="business-count">0</div>
+                </div>
+                <div class="business" data-business="bakery">
+                    <div class="business-info">
+                        <div class="business-name">Пекарня</div>
+                        <div class="business-cost"><i class="fas fa-coins"></i> <span>500</span></div>
+                        <div class="business-income">+12 монет/сек</div>
+                    </div>
+                    <div class="business-count">0</div>
+                </div>
+                <div class="business" data-business="electronics">
+                    <div class="business-info">
+                        <div class="business-name">Магазин электроники</div>
+                        <div class="business-cost"><i class="fas fa-coins"></i> <span>1200</span></div>
+                        <div class="business-income">+30 монет/сек</div>
+                    </div>
+                    <div class="business-count">0</div>
+                </div>
+                <div class="business" data-business="burger">
+                    <div class="business-info">
+                        <div class="business-name">Бургер Кинг</div>
+                        <div class="business-cost"><i class="fas fa-coins"></i> <span>3000</span></div>
+                        <div class="business-income">+75 монет/сек</div>
+                    </div>
+                    <div class="business-count">0</div>
+                </div>
+                <div class="business" data-business="cinema">
+                    <div class="business-info">
+                        <div class="business-name">Кинотеатр</div>
+                        <div class="business-cost"><i class="fas fa-coins"></i> <span>10000</span></div>
+                        <div class="business-income">+200 монет/сек</div>
+                    </div>
+                    <div class="business-count">0</div>
+                </div>
+                <div class="business" data-business="mall">
+                    <div class="business-info">
+                        <div class="business-name">Торговый центр</div>
+                        <div class="business-cost"><i class="fas fa-coins"></i> <span>50000</span></div>
+                        <div class="business-income">+1000 монет/сек</div>
+                    </div>
+                    <div class="business-count">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="airdrop-modal" id="airdrop-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Запрос Airdrop</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="airdrop-form">
+                <div class="form-group">
+                    <label for="user-id-input">Ваш ID</label>
+                    <input type="text" id="user-id-input" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="reason">Причина запроса</label>
+                    <textarea id="reason" rows="3" placeholder="Почему вы хотите получить airdrop?"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Желаемое количество монет</label>
+                    <input type="number" id="amount" min="100" max="10000" value="1000">
+                </div>
+                <button type="submit" class="submit-btn">Отправить запрос</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <span id="notification-text"></span>
+    </div>
+
+    <script>
+        // Игровые переменные
+        let coins = 0;
+        let energy = 100;
+        let maxEnergy = 100;
+        let kotoCount = 0;
+        let clickPower = 1;
+        let energyRegen = 1;
+        let autoClickLevel = 0;
+        let userId = generateUserId();
+        
+        // Бизнесы
+        const businesses = {
+            coffee: { count: 0, baseCost: 200, income: 5 },
+            bakery: { count: 0, baseCost: 500, income: 12 },
+            electronics: { count: 0, baseCost: 1200, income: 30 },
+            burger: { count: 0, baseCost: 3000, income: 75 },
+            cinema: { count: 0, baseCost: 10000, income: 200 },
+            mall: { count: 0, baseCost: 50000, income: 1000 }
+        };
+        
+        // Улучшения
+        const upgrades = {
+            "click-power": { level: 1, baseCost: 50, costMultiplier: 1.5 },
+            "energy-max": { level: 1, baseCost: 100, costMultiplier: 2 },
+            "energy-regen": { level: 1, baseCost: 200, costMultiplier: 1.8 },
+            "auto-click": { level: 0, baseCost: 500, costMultiplier: 2.5 }
+        };
+        
+        // Достижения
+        const achievements = {
+            "first-click": false,
+            "100-coins": false,
+            "5-kotos": false,
+            "first-business": false
+        };
+        
+        // Генерация ID пользователя
+        function generateUserId() {
+            return 'user_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36);
+        }
+        
+        // Сохранение игры
+        function saveGame() {
+            const gameData = {
+                coins,
+                energy,
+                maxEnergy,
+                kotoCount,
+                clickPower,
+                energyRegen,
+                autoClickLevel,
+                userId,
+                businesses,
+                upgrades,
+                achievements
+            };
+            
+            localStorage.setItem('kotoKombat_save', JSON.stringify(gameData));
+        }
+        
+        // Загрузка игры
+        function loadGame() {
+            const savedData = localStorage.getItem('kotoKombat_save');
+            
+            if (savedData) {
+                const gameData = JSON.parse(savedData);
+                
+                coins = gameData.coins || 0;
+                energy = gameData.energy || 100;
+                maxEnergy = gameData.maxEnergy || 100;
+                kotoCount = gameData.kotoCount || 0;
+                clickPower = gameData.clickPower || 1;
+                energyRegen = gameData.energyRegen || 1;
+                autoClickLevel = gameData.autoClickLevel || 0;
+                userId = gameData.userId || generateUserId();
+                
+                // Загрузка бизнесов
+                if (gameData.businesses) {
+                    for (const business in gameData.businesses) {
+                        if (businesses[business]) {
+                            businesses[business].count = gameData.businesses[business].count || 0;
+                        }
+                    }
+                }
+                
+                // Загрузка улучшений
+                if (gameData.upgrades) {
+                    for (const upgrade in gameData.upgrades) {
+                        if (upgrades[upgrade]) {
+                            upgrades[upgrade].level = gameData.upgrades[upgrade].level || 1;
+                        }
+                    }
+                }
+                
+                // Загрузка достижений
+                if (gameData.achievements) {
+                    for (const achievement in gameData.achievements) {
+                        if (achievements.hasOwnProperty(achievement)) {
+                            achievements[achievement] = gameData.achievements[achievement] || false;
+                        }
+                    }
+                }
+            }
+            
+            updateUI();
+        }
+        
+        // Обновление интерфейса
+        function updateUI() {
+            // Обновление основных показателей
+            document.getElementById('coins').textContent = formatNumber(coins);
+            document.getElementById('energy').textContent = Math.floor(energy);
+            document.getElementById('max-energy').textContent = maxEnergy;
+            document.getElementById('koto-count').textContent = kotoCount;
+            document.getElementById('user-id').textContent = userId;
+            document.getElementById('user-id-input').value = userId;
+            
+            // Обновление полосы энергии
+            const energyPercent = (energy / maxEnergy) * 100;
+            document.getElementById('energy-bar').style.width = `${energyPercent}%`;
+            document.getElementById('energy-bar-main').style.width = `${energyPercent}%`;
+            
+            // Обновление улучшений
+            for (const upgradeId in upgrades) {
+                const upgrade = upgrades[upgradeId];
+                const element = document.querySelector(`[data-upgrade="${upgradeId}"]`);
+                
+                if (element) {
+                    const cost = Math.floor(upgrade.baseCost * Math.pow(upgrade.costMultiplier, upgrade.level - 1));
+                    element.querySelector('.upgrade-cost span').textContent = formatNumber(cost);
+                    element.querySelector('.upgrade-level').textContent = `Ур. ${upgrade.level}`;
+                    
+                    // Затемнение, если не хватает денег
+                    if (coins < cost) {
+                        element.style.opacity = '0.6';
+                    } else {
+                        element.style.opacity = '1';
+                    }
+                }
+            }
+            
+            // Обновление бизнесов
+            for (const businessId in businesses) {
+                const business = businesses[businessId];
+                const element = document.querySelector(`[data-business="${businessId}"]`);
+                
+                if (element) {
+                    const cost = Math.floor(business.baseCost * Math.pow(1.15, business.count));
+                    element.querySelector('.business-cost span').textContent = formatNumber(cost);
+                    element.querySelector('.business-count').textContent = business.count;
+                    
+                    // Затемнение, если не хватает денег
+                    if (coins < cost) {
+                        element.style.opacity = '0.6';
+                    } else {
+                        element.style.opacity = '1';
+                    }
+                }
+            }
+            
+            // Обновление достижений
+            updateAchievements();
+        }
+        
+        // Форматирование чисел
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            }
+            return Math.floor(num);
+        }
+        
+        // Показать уведомление
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notification-text');
+            
+            notificationText.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Создать плавающую монету
+        function createFloatingCoin(x, y, amount) {
+            const coin = document.createElement('div');
+            coin.className = 'floating-coin';
+            coin.textContent = `+${formatNumber(amount)}`;
+            coin.style.left = `${x}px`;
+            coin.style.top = `${y}px`;
+            
+            document.body.appendChild(coin);
+            
+            setTimeout(() => {
+                document.body.removeChild(coin);
+            }, 1000);
+        }
+        
+        // Обновление достижений
+        function updateAchievements() {
+            // Проверка достижений
+            if (!achievements["first-click"] && coins > 0) {
+                achievements["first-click"] = true;
+                document.getElementById('ach-1').classList.add('unlocked');
+                showNotification('Достижение разблокировано: Первый клик!');
+            }
+            
+            if (!achievements["100-coins"] && coins >= 100) {
+                achievements["100-coins"] = true;
+                document.getElementById('ach-2').classList.add('unlocked');
+                showNotification('Достижение разблокировано: 100 монет!');
+            }
+            
+            if (!achievements["5-kotos"] && kotoCount >= 5) {
+                achievements["5-kotos"] = true;
+                document.getElementById('ach-3').classList.add('unlocked');
+                showNotification('Достижение разблокировано: 5 котокроликов!');
+            }
+            
+            if (!achievements["first-business"] && Object.values(businesses).some(b => b.count > 0)) {
+                achievements["first-business"] = true;
+                document.getElementById('ach-4').classList.add('unlocked');
+                showNotification('Достижение разблокировано: Первый бизнес!');
+            }
+        }
+        
+        // Покупка улучшения
+        function buyUpgrade(upgradeId) {
+            const upgrade = upgrades[upgradeId];
+            const cost = Math.floor(upgrade.baseCost * Math.pow(upgrade.costMultiplier, upgrade.level - 1));
+            
+            if (coins >= cost) {
+                coins -= cost;
+                
+                switch (upgradeId) {
+                    case "click-power":
+                        clickPower *= 1.5;
+                        break;
+                    case "energy-max":
+                        maxEnergy += 50;
+                        energy = maxEnergy;
+                        break;
+                    case "energy-regen":
+                        energyRegen += 0.2;
+                        break;
+                    case "auto-click":
+                        autoClickLevel++;
+                        break;
+                }
+                
+                upgrade.level++;
+                showNotification(`Улучшение куплено: ${document.querySelector(`[data-upgrade="${upgradeId}"] .upgrade-name`).textContent}`);
+                saveGame();
+                updateUI();
+            }
+        }
+        
+        // Покупка бизнеса
+        function buyBusiness(businessId) {
+            const business = businesses[businessId];
+            const cost = Math.floor(business.baseCost * Math.pow(1.15, business.count));
+            
+            if (coins >= cost) {
+                coins -= cost;
+                business.count++;
+                
+                showNotification(`Куплен бизнес: ${document.querySelector(`[data-business="${businessId}"] .business-name`).textContent}`);
+                saveGame();
+                updateUI();
+            }
+        }
+        
+        // Клик по котокролику
+        function handleClick() {
+            if (energy >= 10) {
+                energy -= 10;
+                const coinsEarned = clickPower * (1 + kotoCount * 0.1);
+                coins += coinsEarned;
+                
+                // Создание плавающей монеты
+                const rect = document.getElementById('click-target').getBoundingClientRect();
+                const x = rect.left + rect.width / 2;
+                const y = rect.top + rect.height / 2;
+                createFloatingCoin(x, y, coinsEarned);
+                
+                // Анимация котокролика
+                const koto = document.getElementById('click-target');
+                koto.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    koto.style.transform = 'scale(1)';
+                }, 100);
+                
+                saveGame();
+                updateUI();
+            } else {
+                showNotification('Недостаточно энергии!');
+            }
+        }
+        
+        // Купить котокролика
+        function buyKoto() {
+            const cost = 100 * Math.pow(1.5, kotoCount);
+            
+            if (coins >= cost) {
+                coins -= cost;
+                kotoCount++;
+                
+                showNotification(`Куплен котокролик! Теперь у вас ${kotoCount} котокроликов`);
+                saveGame();
+                updateUI();
+            }
+        }
+        
+        // Автокликер
+        function autoClick() {
+            if (autoClickLevel > 0) {
+                const autoClickEarnings = autoClickLevel * 0.1 * clickPower;
+                coins += autoClickEarnings;
+                
+                if (autoClickEarnings >= 1) {
+                    // Создание плавающей монеты в случайном месте
+                    const x = Math.random() * window.innerWidth;
+                    const y = Math.random() * window.innerHeight;
+                    createFloatingCoin(x, y, autoClickEarnings);
+                }
+            }
+        }
+        
+        // Пассивный доход от бизнесов
+        function passiveIncome() {
+            let totalIncome = 0;
+            
+            for (const businessId in businesses) {
+                const business = businesses[businessId];
+                totalIncome += business.count * business.income;
+            }
+            
+            coins += totalIncome / 10; // Доход 10 раз в секунду для плавности
+            
+            if (totalIncome > 0) {
+                // Создание плавающей монеты в случайном месте
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                createFloatingCoin(x, 50, totalIncome / 10);
+            }
+        }
+        
+        // Регенерация энергии
+        function regenerateEnergy() {
+            energy = Math.min(maxEnergy, energy + energyRegen / 10); // Реген 10 раз в секунду для плавности
+            updateUI();
+        }
+        
+        // Инициализация игры
+        function initGame() {
+            // Загрузка сохранения
+            loadGame();
+            
+            // Клик по котокролику
+            document.getElementById('click-target').addEventListener('click', handleClick);
+            document.getElementById('click-btn').addEventListener('click', handleClick);
+            
+            // Переключение вкладок
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    tab.classList.add('active');
+                    document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+                });
+            });
+            
+            // Покупка улучшений
+            document.querySelectorAll('.upgrade').forEach(upgradeElement => {
+                upgradeElement.addEventListener('click', () => {
+                    buyUpgrade(upgradeElement.dataset.upgrade);
+                });
+            });
+            
+            // Покупка бизнесов
+            document.querySelectorAll('.business').forEach(businessElement => {
+                businessElement.addEventListener('click', () => {
+                    buyBusiness(businessElement.dataset.business);
+                });
+            });
+            
+            // Модальное окно airdrop
+            document.getElementById('airdrop-btn').addEventListener('click', () => {
+                document.getElementById('airdrop-modal').style.display = 'flex';
+            });
+            
+            document.querySelector('.close-modal').addEventListener('click', () => {
+                document.getElementById('airdrop-modal').style.display = 'none';
+            });
+            
+            document.getElementById('airdrop-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const reason = document.getElementById('reason').value;
+                const amount = document.getElementById('amount').value;
+                
+                showNotification(`Запрос на airdrop отправлен! Вы получите ${amount} монет после проверки.`);
+                document.getElementById('airdrop-modal').style.display = 'none';
+                
+                // Очистка формы
+                document.getElementById('reason').value = '';
+                document.getElementById('amount').value = '1000';
+            });
+            
+            // Авто-клик и пассивный доход
+            setInterval(autoClick, 100);
+            setInterval(passiveIncome, 100);
+            setInterval(regenerateEnergy, 100);
+            setInterval(saveGame, 5000); // Автосохранение каждые 5 секунд
+        }
+        
+        // Запуск игры при загрузке страницы
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
